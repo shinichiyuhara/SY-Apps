@@ -1,0 +1,29 @@
+#!/bin/sh
+# .githooks/commit-msg — strip any Claude co-author trailer before the commit
+# is recorded.
+#
+# Why a hook: a written rule alone is not reliably followed, so the trailer
+# is removed deterministically here.
+#
+# Enable once per clone:
+#   git config core.hooksPath .githooks
+#
+# `grep -i` is used instead of a sed character class so that every
+# capitalisation (`Claude`, `CLAUDE`, ...) is caught; BSD sed has no
+# case-insensitive flag. `Co-Authored-By:` lines naming people are kept.
+
+tmp="$1.declaude"
+# ハイフンも任意にしておく (`Coauthored-By:` の綴りも実在する)。
+LC_ALL=C grep -viE '^[[:space:]]*co-?authored-by:.*claude' "$1" > "$tmp"
+status=$?
+
+# grep の終了コードは 0=一致あり / 1=一致なし / 2 以上=エラー。0 と 1 はどちらも
+# 正常 (1 は「全行が落ちた」= 本文が空になったケースで、その場合は git 自身が
+# 空メッセージとして中断する)。2 以上なら書き戻さない —— フックの失敗で
+# コミットメッセージを空にしてしまう方が害が大きい。
+if [ "$status" -le 1 ]; then
+    mv "$tmp" "$1"
+else
+    rm -f "$tmp"
+fi
+exit 0
