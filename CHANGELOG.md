@@ -6,6 +6,16 @@ This repository holds the public README, privacy policies and review
 sample files of the SY app suite; the version tracks the repository
 itself, not any app.
 
+## [0.1.3] - 2026-11-30
+
+### Security
+- `.githooks/commit-msg`: replaced comments that named private working
+  notes and another repository's history with a neutral explanation;
+  the hook's behaviour is unchanged (audit L3). `tools/check-public.py`
+  gains a `leaks` check (local home and working-folder paths, iCloud
+  paths, private convention file names, credential-shaped strings) over
+  every tracked text file, run by the pre-commit hook.
+
 ## [0.1.2] - 2026-11-30
 
 ### Security

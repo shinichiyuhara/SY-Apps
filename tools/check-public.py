@@ -15,6 +15,8 @@ Checks:
           empty owner / group name and uid / gid 0, no extended attributes
           (pax xattr records), and no macOS metadata entries (`._*`,
           `__MACOSX/`, `.DS_Store`) in tar or zip (audit L2).
+  leaks   Tracked text files must not name the owner's local paths, private
+          working notes, or anything shaped like a credential (audit L3).
 
 Usage:
   tools/check-public.py            run every check
@@ -117,9 +119,49 @@ def check_archives() -> list[str]:
     return problems
 
 
+# Patterns that should never appear in a published text file. Paths an app
+# documents for its users (`~/Library/...`, `/Users/<name>`) do not match.
+LEAK_PATTERNS = [
+    ("local home path", re.compile(r"/Users/[A-Za-z0-9_.-]+")),
+    ("local working folder", re.compile(r"~/(Developer|Documents|Desktop|Downloads)\b")),
+    ("iCloud Drive path", re.compile(r"Mobile Documents|com~apple~CloudDocs")),
+    ("private convention file", re.compile(r"[A-Za-z0-9-]+-conventions(\.jp)?\.md")),
+    ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
+    ("Slack token", re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}")),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("API secret key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
+]
+# This file lists the patterns themselves.
+LEAK_SKIP = {Path("tools/check-public.py")}
+
+
+def check_leaks() -> list[str]:
+    """L3: no local paths, private notes or credentials in text files."""
+    problems = []
+    for path in tracked_files():
+        rel = path.relative_to(ROOT)
+        if rel in LEAK_SKIP:
+            continue
+        data = path.read_bytes()
+        if b"\0" in data[:8192]:
+            continue  # binary; archives are covered by check_archives
+        text = data.decode("utf-8", errors="replace")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for label, pat in LEAK_PATTERNS:
+                if pat.search(line):
+                    # Name the kind and place only, not the matched text.
+                    problems.append(f"{rel}:{lineno}: {label}")
+        if VERBOSE:
+            print(f"ok: read {rel}")
+    return problems
+
+
 CHECKS = {
     "ident": check_ident,
     "archives": check_archives,
+    "leaks": check_leaks,
 }
 
 
