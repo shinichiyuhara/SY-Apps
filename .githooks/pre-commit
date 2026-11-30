@@ -1,0 +1,7 @@
+#!/bin/sh
+# .githooks/pre-commit — refuse a commit that would publish something private.
+#
+# This repository is public on GitHub. tools/check-public.py holds the checks
+# (see its docstring and docs/security/audit-20261130.md). Enable once per
+# clone:  git config core.hooksPath .githooks
+exec python3 -I "$(git rev-parse --show-toplevel)/tools/check-public.py"
