@@ -10,6 +10,11 @@ Checks:
   ident   The author / committer e-mail of the *next* commit must be one of
           the public addresses below (audit L1). A private address in a
           public commit cannot be withdrawn without rewriting history.
+  archives
+          Sample archives must not carry who made them: tar entries need an
+          empty owner / group name and uid / gid 0, no extended attributes
+          (pax xattr records), and no macOS metadata entries (`._*`,
+          `__MACOSX/`, `.DS_Store`) in tar or zip (audit L2).
 
 Usage:
   tools/check-public.py            run every check
@@ -66,8 +71,55 @@ def check_ident() -> list[str]:
     return problems
 
 
+APPLE_META = re.compile(r"(^|/)(\._[^/]*|__MACOSX(/.*)?|\.DS_Store)$")
+TAR_SUFFIXES = {".tar": "r:", ".tzst": "r:zst", ".tgz": "r:gz", ".txz": "r:xz"}
+ZIP_SUFFIXES = {".zip", ".cbz"}
+
+
+def tracked_files() -> list[Path]:
+    return [ROOT / f for f in git("ls-files", "-z").split("\0") if f]
+
+
+def check_archives() -> list[str]:
+    """L2: no owner names, xattrs or AppleDouble entries in sample archives."""
+    import tarfile
+    import zipfile
+
+    problems = []
+    for path in tracked_files():
+        rel = path.relative_to(ROOT)
+        suffix = path.suffix.lower()
+        if suffix in TAR_SUFFIXES:
+            try:
+                with tarfile.open(path, TAR_SUFFIXES[suffix]) as t:
+                    for m in t:
+                        if APPLE_META.search(m.name):
+                            problems.append(f"{rel}: macOS metadata entry {m.name!r}")
+                        if m.uname or m.gname or m.uid or m.gid:
+                            problems.append(f"{rel}: {m.name!r} records an owner (uid/gid/uname/gname)")
+                        xattrs = [k for k in m.pax_headers if "xattr" in k.lower()]
+                        if xattrs:
+                            problems.append(f"{rel}: {m.name!r} carries extended attributes")
+            except (tarfile.TarError, OSError) as e:
+                problems.append(f"{rel}: cannot read as tar ({e.__class__.__name__}: {e})")
+        elif suffix in ZIP_SUFFIXES:
+            try:
+                with zipfile.ZipFile(path) as z:
+                    for name in z.namelist():
+                        if APPLE_META.search(name):
+                            problems.append(f"{rel}: macOS metadata entry {name!r}")
+            except (zipfile.BadZipFile, OSError) as e:
+                problems.append(f"{rel}: cannot read as zip ({e})")
+        else:
+            continue
+        if VERBOSE:
+            print(f"ok: scanned {rel}")
+    return problems
+
+
 CHECKS = {
     "ident": check_ident,
+    "archives": check_archives,
 }
 
 

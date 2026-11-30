@@ -6,6 +6,15 @@ This repository holds the public README, privacy policies and review
 sample files of the SY app suite; the version tracks the repository
 itself, not any app.
 
+## [0.1.2] - 2026-11-30
+
+### Security
+- Rebuilt `skopeion/Skopeion-Sample.tar` and `.tzst` without the local
+  account and group name, the macOS extended attributes and the
+  AppleDouble `._*` entries (audit L2). The four page images and their
+  timestamps are byte-for-byte unchanged. `tools/check-public.py` gains
+  an `archives` check for tar and zip samples.
+
 ## [0.1.1] - 2026-11-30
 
 ### Security
