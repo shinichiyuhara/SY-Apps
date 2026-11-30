@@ -6,6 +6,13 @@ This repository holds the public README, privacy policies and review
 sample files of the SY app suite; the version tracks the repository
 itself, not any app.
 
+## [0.1.4] - 2026-12-01
+
+### Removed
+- Demion: its README and privacy policy, and its rows in the suite
+  README. Demion is a personal tool that will not be distributed, so the
+  pages described a Mac App Store release that is not going to happen.
+
 ## [0.1.3] - 2026-11-30
 
 ### Security
