@@ -6,6 +6,17 @@ This repository holds the public README, privacy policies and review
 sample files of the SY app suite; the version tracks the repository
 itself, not any app.
 
+## [0.1.5] - 2026-12-03
+
+### Security
+- Rewrote the six commits that had not been pushed yet (security audit
+  L1, L3): their author / committer e-mail and the tagger of
+  `security-baseline-20261130` and `v0.1.0` are now the public address;
+  `.githooks/commit-msg` carries the neutral comments from the first
+  commit on; a commit message no longer names a private working note.
+  The file tree is unchanged. Commits already on GitHub were not
+  rewritten (owner decision; see docs/security/audit-20261130.md).
+
 ## [0.1.4] - 2026-12-01
 
 ### Removed
