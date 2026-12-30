@@ -6,6 +6,15 @@ This repository holds the public README, privacy policies and review
 sample files of the SY app suite; the version tracks the repository
 itself, not any app.
 
+## [0.1.6] - 2026-12-30
+
+### Added
+- README: the warranty and liability disclaimer, in the wording of the
+  MIT License. The apps stay proprietary.
+
+### Removed
+- `.githooks/` is no longer tracked; the hooks stay local.
+
 ## [0.1.5] - 2026-12-03
 
 ### Security
